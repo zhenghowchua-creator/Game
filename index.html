@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#080d12"><title>乌 · 海岛圣堂</title>
+<style>
+:root{--gold:#d6b477;--red:#a92f35;--glass:rgba(8,13,18,.72)}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#080d12;color:#eee;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;touch-action:none}
+#game{position:fixed;inset:0}canvas{display:block;width:100%;height:100%}
+#hud{position:fixed;inset:0;pointer-events:none}
+#top{position:absolute;top:max(12px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(440px,70vw);text-align:center}
+#bossName{font-family:Georgia,serif;letter-spacing:.35em;color:#e5d2b0;font-size:13px;text-shadow:0 2px 8px #000}
+#bossOuter{height:11px;margin-top:7px;border:1px solid #b99a6b;background:#160d0e;box-shadow:0 2px 14px #000}
+#bossBar{height:100%;width:100%;background:linear-gradient(90deg,#5b090e,#d34b42,#e3a36a);transition:width .15s}
+#healthBox{position:absolute;left:max(14px,env(safe-area-inset-left));top:max(14px,env(safe-area-inset-top));width:145px}
+.smallLabel{font-size:10px;letter-spacing:.16em;color:#d4c6aa;text-shadow:0 1px 5px #000}
+#healthOuter{height:9px;background:#211719;border:1px solid #9d7771;margin-top:5px}
+#healthBar{height:100%;width:100%;background:linear-gradient(90deg,#6d121a,#d34a46)}
+#status{margin-top:7px;font-size:11px;color:#e2d8c8;text-shadow:0 2px 5px #000}
+#pause{pointer-events:auto;position:absolute;right:max(14px,env(safe-area-inset-right));top:max(14px,env(safe-area-inset-top));width:42px;height:42px;border:1px solid #b9a27d;background:var(--glass);color:#f5e6c7;border-radius:50%;font-size:18px}
+#fullscreenBtn{pointer-events:auto;position:absolute;right:max(64px,calc(env(safe-area-inset-right) + 64px));top:max(14px,env(safe-area-inset-top));width:42px;height:42px;border:1px solid #b9a27d;background:var(--glass);color:#f5e6c7;border-radius:50%;font-size:20px}
+#controls{position:absolute;inset:0;pointer-events:none}
+#stickArea{pointer-events:auto;position:absolute;left:18px;bottom:max(22px,env(safe-area-inset-bottom));width:136px;height:136px;border:1px solid #c4b28b55;border-radius:50%;background:#0b101855}
+#stick{position:absolute;width:56px;height:56px;border-radius:50%;left:39px;top:39px;background:linear-gradient(145deg,#d6c5a4aa,#5a5148aa);border:1px solid #e5d2b0aa;box-shadow:0 4px 18px #0008}
+.actions{pointer-events:auto;position:absolute;right:max(18px,env(safe-area-inset-right));bottom:max(22px,env(safe-area-inset-bottom));display:grid;grid-template-columns:68px 68px;gap:10px;align-items:end}
+.act{height:62px;border-radius:50%;border:1px solid #c7ae7c;background:linear-gradient(145deg,#29231dcc,#080b0ddd);color:#f3e7d0;font-size:11px;letter-spacing:.08em;box-shadow:0 4px 18px #0009}
+.act.big{height:76px;width:76px;grid-column:2;grid-row:1/3;border-color:#d7a4a0;background:linear-gradient(145deg,#662a2dcc,#160b0ddd)}
+.act:active,#pause:active{filter:brightness(1.5)}
+#weaponSwitch{position:absolute;right:max(18px,env(safe-area-inset-right));bottom:180px;display:flex;gap:7px;pointer-events:auto}
+#weaponSwitch button{background:var(--glass);border:1px solid #b8a37e;color:#eee;border-radius:18px;padding:8px 12px;font-size:11px}
+#weaponSwitch button.active{background:#765a35}
+#toast{position:absolute;top:22%;left:50%;transform:translateX(-50%);font-family:Georgia,serif;font-size:clamp(18px,4vw,28px);letter-spacing:.12em;color:#f3d7bd;text-shadow:0 2px 14px #000;text-align:center;opacity:0;transition:opacity .25s;white-space:nowrap}
+#crosshair{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:9px;height:9px;border:1px solid #e8dfcfaa;border-radius:50%;box-shadow:0 0 7px #000}
+#overlay{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at center,#18232cdd,#05080df2);z-index:5}
+.panel{width:min(440px,88vw);padding:28px 25px;border:1px solid #9e8967;background:linear-gradient(145deg,#17202add,#080d12f2);box-shadow:0 18px 70px #000b;text-align:center}
+.panel h1{font:normal 34px Georgia,serif;letter-spacing:.35em;color:#e6d2ae;margin:0 0 8px}
+.panel p{color:#c4b9a6;font-size:13px;line-height:1.8}
+.panel button{margin-top:12px;padding:12px 28px;background:#9a7747;border:1px solid #e0c18b;color:#fff;font-size:14px;letter-spacing:.18em}
+#rotate{display:none;position:fixed;inset:0;background:#090e13;z-index:10;align-items:center;justify-content:center;text-align:center;color:#e5d2b0}
+@media(orientation:portrait){#rotate{display:flex}#overlay{display:none}}
+@media(orientation:landscape) and (max-height:430px){#stickArea{width:112px;height:112px}#stick{left:31px;top:31px} .actions{transform:scale(.82);transform-origin:bottom right;bottom:12px}#weaponSwitch{bottom:135px}}
+</style>
+</head>
+<body>
+<div id="game"></div>
+<div id="hud">
+ <div id="healthBox"><div class="smallLabel">生命 · VITALITY</div><div id="healthOuter"><div id="healthBar"></div></div><div id="status">双刀 · 自动缓慢恢复</div></div>
+ <div id="top"><div id="bossName">乌 · THE HOLLOW KING</div><div id="bossOuter"><div id="bossBar"></div></div></div>
+ <button id="fullscreenBtn" aria-label="切换全屏" title="全屏">⛶</button><button id="pause">Ⅱ</button><div id="crosshair"></div><div id="toast"></div>
+ <div id="controls">
+  <div id="stickArea"><div id="stick"></div></div>
+  <div id="weaponSwitch"><button id="swordBtn" class="active">双刀</button><button id="gunBtn">手枪</button><button id="washerBtn">洗衣机</button></div>
+  <div class="actions"><button class="act" id="dodgeBtn">闪避</button><button class="act" id="throwBtn">投掷屎</button><button class="act big" id="attackBtn">攻击</button></div>
+ </div>
+</div>
+<div id="overlay"><div class="panel"><h1>乌</h1><div style="letter-spacing:.3em;color:#a99677;font-size:10px">THE ISLAND CATHEDRAL</div><p>海雾深处，教堂的钟声早已停息。<br>进入庭院，寻找并击败「乌」。<br><br>横屏游玩 · 左侧摇杆移动 · 右侧攻击与闪避</p><button id="startBtn">进入圣堂</button></div></div>
+<div id="rotate">请将手机横向旋转<br><small>ROTATE YOUR DEVICE</small></div>
+<script>
+/* Early boot handler: keep the start/pause/fullscreen UI responsive even if the 3D module fails. */
+(function(){
+  const overlay = document.getElementById('overlay');
+  const startButton = document.getElementById('startBtn');
+  const fullscreenButton = document.getElementById('fullscreenBtn');
+  const pauseButton = document.getElementById('pause');
+  let bootStarted = false;
+  function showBootError(message){
+    const panel = overlay && overlay.querySelector('.panel');
+    if(panel){
+      let note = panel.querySelector('#bootError');
+      if(!note){ note=document.createElement('p'); note.id='bootError'; note.style.color='#ffb4a8'; panel.appendChild(note); }
+      note.textContent=message;
+    }
+  }
+  if(startButton) startButton.addEventListener('click', function(){
+    bootStarted = true;
+    if(overlay) overlay.style.display='none';
+    const status=document.getElementById('status');
+    if(status) status.textContent='正在启动 3D 场景…';
+    const bgm=new Audio('./honglian.mp3'); bgm.loop=true; bgm.volume=.4; bgm.play().catch(()=>{});
+    setTimeout(function(){
+      const canvas=document.querySelector('#game canvas');
+      if(!canvas && !window.__wuGameReady){
+        if(overlay) overlay.style.display='flex';
+        showBootError('3D 引擎没有成功加载。请检查网络连接，或稍后刷新；也请确认仓库中 index.html 位于根目录。');
+      }
+    },5000);
+  }, {once:true});
+  if(fullscreenButton) fullscreenButton.addEventListener('click', async function(){
+    try{
+      if(!document.fullscreenElement && document.documentElement.requestFullscreen) await document.documentElement.requestFullscreen();
+      else if(document.fullscreenElement && document.exitFullscreen) await document.exitFullscreen();
+    }catch(e){ showBootError('当前浏览器不允许网页直接全屏，请使用浏览器菜单的全屏选项。'); }
+  });
+  if(pauseButton) pauseButton.addEventListener('click', function(){
+    if(bootStarted){ if(overlay) overlay.style.display='flex'; }
+  });
+  window.addEventListener('error', function(e){
+    if(e && e.message) showBootError('脚本错误：'+e.message);
+  });
+})();
+window.addEventListener('error', function(e){
+  if(e.target && (e.target.tagName==='SCRIPT' || e.target.tagName==='LINK')) return;
+  const msg = (e.message || '').toLowerCase();
+  if(msg.includes('three') || msg.includes('module') || msg.includes('import')){
+    const st=document.querySelector('#status'); if(st) st.textContent='游戏脚本加载异常，请检查网络后刷新页面';
+  }
+});
+window.addEventListener('unhandledrejection', function(e){
+  console.warn('Game startup issue:', e.reason);
+});
+</script>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"
+  }
+}
+</script>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js';
+window.__wuGameReady = true;
+
+const host=document.querySelector('#game');
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x89949a);scene.fog=new THREE.FogExp2(0x87949a,.012);
+const camera=new THREE.PerspectiveCamera(72,innerWidth/innerHeight,.08,180);camera.position.set(0,1.65,10);
+const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;host.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xb9c9d0,0x29221d,1.45));
+const sun=new THREE.DirectionalLight(0xffdfbd,3.0);sun.position.set(-18,28,10);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-35;sun.shadow.camera.right=35;sun.shadow.camera.top=35;sun.shadow.camera.bottom=-35;sun.shadow.bias=-.0003;scene.add(sun);
+const fill=new THREE.DirectionalLight(0x9cb8d2,.7);fill.position.set(15,8,-20);scene.add(fill);
+const mat=(c,r=.85,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
+const stone=mat(0x777b79),darkStone=mat(0x343b3c),sand=mat(0x777365),grass=mat(0x354a3b),wood=mat(0x332820),gold=mat(0xa88a5b,.4,.55);
+function box(w,h,d,x,y,z,material,shadow=true){let o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);o.position.set(x,y,z);o.castShadow=shadow;o.receiveShadow=true;scene.add(o);return o}
+function cylinder(rt,rb,h,x,y,z,material,n=12){let o=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,n),material);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;scene.add(o);return o}
+// Island and ocean
+const water=new THREE.Mesh(new THREE.PlaneGeometry(240,240),new THREE.MeshStandardMaterial({color:0x263f49,roughness:.3,metalness:.18}));water.rotation.x=-Math.PI/2;water.position.y=-1.15;scene.add(water);
+const island=new THREE.Mesh(new THREE.CylinderGeometry(29,32,3,64),sand);island.position.y=-.2;island.receiveShadow=true;island.castShadow=true;scene.add(island);
+const lawn=new THREE.Mesh(new THREE.CylinderGeometry(24,24,0.35,64),grass);lawn.position.y=1.35;lawn.receiveShadow=true;scene.add(lawn);
+const path=box(8,.16,30,0,1.58,8,sand,false);
+for(let i=0;i<24;i++){let a=i*Math.PI*2/24,x=Math.cos(a)*22,z=Math.sin(a)*22;cylinder(.5,.7,1.2,x,1.95,z,grass,7)}
+// Cathedral nave, buttresses, tower, stained glass
+box(17,1,22,0,2,-9,stone);box(15,12,18,0,8,-9,darkStone);box(17,.7,22,0,14,-9,stone);
+for(let s of [-1,1]){
+ for(let z of [-16,-11,-6,-1]){box(2.2,9,2.4,s*8.2,6.5,z,stone);let b=box(.8,12,1.1,s*9.2,7,-9,stone);b.rotation.z=s*.12}
+ box(5,19,5,s*5.4,10,-19,darkStone);cylinder(2.8,.4,4,s*5.4,21,-19,stone,5);
+ for(let z of [-15,-9,-3]){let win=box(.16,3.6,1.5,s*7.7,8,z,new THREE.MeshStandardMaterial({color:0x315d68,emissive:0x143d51,emissiveIntensity:.65,roughness:.25}));}
+}
+const roof=new THREE.Mesh(new THREE.ConeGeometry(11,8,4),darkStone);roof.position.set(0,18,-9);roof.rotation.y=Math.PI/4;roof.castShadow=true;scene.add(roof);
+box(4,7,.8,0,5,2,wood);box(1.5,5,.4,0,5,1.5,gold);
+for(let x of [-3.8,3.8]){for(let z of [2,7,12]){cylinder(.28,.42,4,x,3.6,z,stone,10);}}
+for(let i=0;i<8;i++){let x=(Math.random()-.5)*19,z=4+Math.random()*14;let p=cylinder(.2,.35,.55,x,1.9,z,stone,7);p.rotation.z=Math.random()*.3}
+// scattered grave markers / rubble
+for(let i=0;i<34;i++){let a=Math.random()*Math.PI*2,r=13+Math.random()*11,x=Math.cos(a)*r,z=Math.sin(a)*r;let o=box(.5+Math.random(),.3+Math.random()*.8,.5+Math.random(),x,1.55,z,darkStone);o.rotation.y=Math.random()*3}
+const dustGeo=new THREE.BufferGeometry(),dustN=260,dustPos=new Float32Array(dustN*3);for(let i=0;i<dustN;i++){dustPos[i*3]=(Math.random()-.5)*48;dustPos[i*3+1]=2+Math.random()*13;dustPos[i*3+2]=(Math.random()-.5)*48}
+dustGeo.setAttribute('position',new THREE.BufferAttribute(dustPos,3));const dust=new THREE.Points(dustGeo,new THREE.PointsMaterial({color:0xe7d8bb,size:.055,transparent:true,opacity:.38}));scene.add(dust);
+// Player rig and first person twin blades
+const player={pos:new THREE.Vector3(0,0,13),yaw:0,pitch:0,hp:100,max:100,speed:5.2,inv:0,hitLock:0,attack:0,weapon:'sword',dead:false};
+const weaponRig=new THREE.Group();camera.add(weaponRig);scene.add(camera);
+function makeBlade(x,rot){let g=new THREE.Group();let blade=new THREE.Mesh(new THREE.BoxGeometry(.075,.72,.035),mat(0xc5cbd0,.23,.8));blade.position.y=.42;let guard= new THREE.Mesh(new THREE.BoxGeometry(.28,.06,.08),gold);guard.position.y=.04;let grip=new THREE.Mesh(new THREE.CylinderGeometry(.045,.05,.28,8),wood);grip.position.y=-.13;g.add(blade,guard,grip);g.position.set(x,-.42,-.75);g.rotation.z=rot;weaponRig.add(g);return g}
+const bladeL=makeBlade(-.35,.28),bladeR=makeBlade(.35,-.28);
+const pistol=new THREE.Group();let body=new THREE.Mesh(new THREE.BoxGeometry(.16,.18,.55),mat(0x252a2d,.3,.7));body.position.z=-.2;let barrel=new THREE.Mesh(new THREE.CylinderGeometry(.045,.045,.42,10),mat(0x4b5154,.3,.8));barrel.rotation.x=Math.PI/2;barrel.position.z=-.55;pistol.add(body,barrel);pistol.position.set(.36,-.35,-.72);pistol.visible=false;weaponRig.add(pistol);
+// Boss entity: load external GLB, use procedural silhouette if missing
+const boss=new THREE.Group();boss.position.set(0,1.55,-10);scene.add(boss);
+const fallback=new THREE.Group();boss.add(fallback);
+const black=mat(0x17191b,.52,.18),cloak=mat(0x27292c,.95),bladeMat=mat(0x9da3a5,.22,.8);
+let torso=new THREE.Mesh(new THREE.CapsuleGeometry(.62,.95,5,10),cloak);torso.position.y=1.35;torso.castShadow=true;fallback.add(torso);
+let head=new THREE.Mesh(new THREE.SphereGeometry(.38,16,12),black);head.position.y=2.28;head.castShadow=true;fallback.add(head);
+for(let s of [-1,1]){let arm=new THREE.Mesh(new THREE.CapsuleGeometry(.17,.85,4,8),black);arm.position.set(s*.78,1.4,-.05);arm.rotation.z=s*.18;arm.castShadow=true;fallback.add(arm);let leg=new THREE.Mesh(new THREE.CapsuleGeometry(.22,.85,4,8),black);leg.position.set(s*.28,.35,0);fallback.add(leg)}
+let sword=new THREE.Mesh(new THREE.BoxGeometry(.12,1.65,.09),bladeMat);sword.position.set(.9,1.15,-.1);sword.rotation.z=-.5;fallback.add(sword);
+const eye1=new THREE.Mesh(new THREE.SphereGeometry(.045,8,8),new THREE.MeshBasicMaterial({color:0xff3b2e}));eye1.position.set(-.14,2.3,.33);fallback.add(eye1);const eye2=eye1.clone();eye2.position.x=.14;fallback.add(eye2);
+let bossModel=null;new GLTFLoader().load('./wu.glb',g=>{bossModel=g.scene;bossModel.scale.setScalar(1);bossModel.position.set(0,0,0);bossModel.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(o.material)o.material.needsUpdate=true}});boss.remove(fallback);boss.add(bossModel);},undefined,e=>console.info('wu.glb not found; procedural boss is active.',e));
+const bstate={hp:1800,max:1800,speed:player.speed*.95,attackCd:2.4,phase:'idle',timer:1.4,stun:0,slow:0,haste:0,lock:0,dead:false};
+const bossBar=document.querySelector('#bossBar'),healthBar=document.querySelector('#healthBar'),statusEl=document.querySelector('#status'),toast=document.querySelector('#toast');
+let toastTimer=0,woodTimer=15,woodMode=0,woodRemaining=0,attackCooldown=0,washerCharges=2,shitCount=0,medkits=[],poops=[],paused=true,started=false,gameOver=false;
+function say(t,d=1800){toast.textContent=t;toast.style.opacity=1;toastTimer=d/1000}
+function updateHud(){healthBar.style.width=(player.hp/player.max*100)+'%';bossBar.style.width=(bstate.hp/bstate.max*100)+'%';statusEl.textContent=`${player.weapon==='sword'?'双刀':player.weapon==='gun'?'手枪':'道具'} · 洗衣机 ${washerCharges} · ${Math.ceil(woodTimer)}s`}
+function damagePlayer(n){if(player.inv>0||player.dead)return;player.hp=Math.max(0,player.hp-n);player.hitLock=2.2;player.inv=.45;camera.position.y=1.65-.16;setTimeout(()=>{if(!player.dead)camera.position.y=1.65},110);if(player.hp<=0){player.dead=true;gameOver=true;showEnd('你倒在圣堂庭院','乌仍站在钟声之下。');}updateHud()}
+function damageBoss(n){if(bstate.dead)return;bstate.hp=Math.max(0,bstate.hp-n);say('-'+n,550);if(Math.random()<.9)playHit(Math.random()<.1?'wetfart':'punch');if(bstate.hp<=0){bstate.dead=true;boss.rotation.x=Math.PI/2;say('乌 · 已被击败',4000);setTimeout(()=>showEnd('圣堂归于寂静','你击败了乌。'),1800)}updateHud()}
+function showEnd(h,p){paused=true;const ov=document.querySelector('#overlay');ov.style.display='flex';ov.innerHTML=`<div class="panel"><h1>${h}</h1><p>${p}</p><button onclick="location.reload()">重新开始</button></div>`}
+const audio={};function playHit(name){let a=audio[name];if(!a){a=new Audio('./'+name+'.mp3');a.volume=.7;audio[name]=a}a.currentTime=0;a.play().catch(()=>{})}
+let bgm=new Audio('./honglian.mp3');bgm.loop=true;bgm.volume=.45;
+function sound(freq=90,dur=.08,type='sine',vol=.04){try{let c=sound.ctx||(sound.ctx=new AudioContext()),o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.value=freq;g.gain.value=vol;o.connect(g);g.connect(c.destination);o.start();g.gain.exponentialRampToValueAtTime(.001,c.currentTime+dur);o.stop(c.currentTime+dur)}catch(e){}}
+function spawnPickup(){let a=Math.random()*Math.PI*2,r=5+Math.random()*12,x=Math.cos(a)*r,z=5+Math.sin(a)*r;let m=new THREE.Mesh(new THREE.IcosahedronGeometry(.35,1),new THREE.MeshStandardMaterial({color:0x72d69a,emissive:0x1d6a3c,emissiveIntensity:.7}));m.position.set(x,2,z);m.castShadow=true;scene.add(m);medkits.push({mesh:m,x,z})}
+function spawnPoop(){let a=Math.random()*Math.PI*2,r=4+Math.random()*15,x=Math.cos(a)*r,z=5+Math.sin(a)*r;let m=new THREE.Mesh(new THREE.DodecahedronGeometry(.24,1),mat(0x65402a));m.position.set(x,1.85,z);m.castShadow=true;scene.add(m);poops.push({mesh:m,x,z})}
+for(let i=0;i<3;i++)spawnPickup();for(let i=0;i<3;i++)spawnPoop();
+let move={x:0,y:0},look={x:0,y:0},lastFrame=0,footTimer=0;
+function distXZ(a,b){return Math.hypot(a.x-b.x,a.z-b.z)}
+function faceBoss(){let dx=boss.position.x-player.pos.x,dz=boss.position.z-player.pos.z;player.yaw=Math.atan2(dx,dz)}
+function attack(){if(paused||player.dead||woodMode===1||attackCooldown>0)return;attackCooldown=player.weapon==='gun'?.48:.62;player.attack=.35;if(player.weapon==='sword'){bladeL.rotation.x=-1.2;bladeR.rotation.x=-1.2;let d=distXZ(player.pos,boss.position);let dir=new THREE.Vector3(Math.sin(player.yaw),0,Math.cos(player.yaw));let to=new THREE.Vector3(boss.position.x-player.pos.x,0,boss.position.z-player.pos.z).normalize();if(d<3.7&&dir.dot(to)>.25)damageBoss(12+Math.floor(Math.random()*5));sound(130,.1,'sawtooth',.05)}else{sound(220,.12,'square',.05);let d=distXZ(player.pos,boss.position);let dir=new THREE.Vector3(Math.sin(player.yaw),0,Math.cos(player.yaw)),to=new THREE.Vector3(boss.position.x-player.pos.x,0,boss.position.z-player.pos.z).normalize();if(d<22&&dir.dot(to)>.91)damageBoss(18+Math.floor(Math.random()*5))}}
+function dodge(){if(paused||player.dead||woodMode===1)return;player.inv=.38;let dir=new THREE.Vector3(move.x,0,-move.y);if(dir.length()<.1)dir.set(0,0,1);dir.applyAxisAngle(new THREE.Vector3(0,1,0),player.yaw);player.pos.addScaledVector(dir.normalize(),2.6);sound(160,.13,'triangle',.05)}
+function throwPoop(){if(!poops.length||paused)return;let p=poops.shift();scene.remove(p.mesh);shitCount++;if(distXZ(player.pos,boss.position)<17){bstate.slow=3;bstate.haste=5;say('乌被秽物激怒！',1400);sound(65,.35,'sawtooth',.07)}else say('你把屎扔向了远处。')}
+function useWasher(){if(paused||washerCharges<=0)return;washerCharges--;if(distXZ(player.pos,boss.position)<6){bstate.stun=4;say('洗衣机命中！乌暂时无法行动',1600);sound(48,.45,'square',.06)}else say('洗衣机砸在石地上。');updateHud()}
+document.querySelector('#attackBtn').addEventListener('pointerdown',e=>{e.preventDefault();attack()});document.querySelector('#dodgeBtn').addEventListener('pointerdown',e=>{e.preventDefault();dodge()});document.querySelector('#throwBtn').addEventListener('pointerdown',e=>{e.preventDefault();throwPoop()});document.querySelector('#washerBtn').onclick=useWasher;
+document.querySelector('#swordBtn').onclick=()=>{player.weapon='sword';weaponRig.visible=true;bladeL.visible=bladeR.visible=true;pistol.visible=false;document.querySelector('#swordBtn').classList.add('active');document.querySelector('#gunBtn').classList.remove('active')};
+document.querySelector('#gunBtn').onclick=()=>{player.weapon='gun';bladeL.visible=bladeR.visible=false;pistol.visible=true;document.querySelector('#gunBtn').classList.add('active');document.querySelector('#swordBtn').classList.remove('active')};
+document.querySelector('#pause').onclick=()=>{if(!started)return;paused=!paused;document.querySelector('#overlay').style.display=paused?'flex':'none';if(paused){document.querySelector('#overlay').innerHTML='<div class="panel"><h1>暂停</h1><p>圣堂的风声暂时停了下来。</p><button id="resumeBtn">继续游戏</button></div>';document.querySelector('#resumeBtn').onclick=()=>{paused=false;document.querySelector('#overlay').style.display='none'}}};
+async function requestGameFullscreen(){
+ const root=document.documentElement;
+ try{
+  if(!document.fullscreenElement && root.requestFullscreen) await root.requestFullscreen({navigationUI:'hide'});
+  else if(document.fullscreenElement && document.exitFullscreen) await document.exitFullscreen();
+ }catch(e){console.info('Fullscreen request was not accepted by this browser.',e)}
+ try{if(document.fullscreenElement && screen.orientation?.lock) await screen.orientation.lock('landscape')}catch(e){}
+}
+document.querySelector('#fullscreenBtn').addEventListener('click',async()=>{
+ await requestGameFullscreen();
+ document.querySelector('#fullscreenBtn').textContent=document.fullscreenElement?'⛶':'⛶';
+ if(!document.fullscreenElement) say('如果浏览器不支持全屏，请使用浏览器菜单中的「全屏」或「添加到主屏幕」。',2600);
+});
+document.querySelector('#startBtn').onclick=async()=>{
+ started=true;paused=false;document.querySelector('#overlay').style.display='none';
+ bgm.play().catch(()=>{});
+ await requestGameFullscreen();
+ if(innerWidth<innerHeight&&screen.orientation?.lock)screen.orientation.lock('landscape').catch(()=>{});
+ say('找到乌。不要背对他。',2200)
+};
+document.addEventListener('fullscreenchange',()=>{const b=document.querySelector('#fullscreenBtn');if(b)b.title=document.fullscreenElement?'退出全屏':'进入全屏'});
+const stickArea=document.querySelector('#stickArea'),stick=document.querySelector('#stick');let stickId=null,stickRect;
+stickArea.addEventListener('pointerdown',e=>{stickId=e.pointerId;stickArea.setPointerCapture(stickId);stickRect=stickArea.getBoundingClientRect();setStick(e)});
+stickArea.addEventListener('pointermove',e=>{if(e.pointerId===stickId)setStick(e)});function setStick(e){let r=stickArea.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,dx=e.clientX-cx,dy=e.clientY-cy,len=Math.hypot(dx,dy),max=42;if(len>max){dx=dx/len*max;dy=dy/len*max}stick.style.transform=`translate(${dx}px,${dy}px)`;move.x=dx/max;move.y=dy/max}
+function releaseStick(e){if(e.pointerId===stickId){stickId=null;move.x=move.y=0;stick.style.transform='translate(0,0)'}}stickArea.addEventListener('pointerup',releaseStick);stickArea.addEventListener('pointercancel',releaseStick);
+// Touch drag on right half changes view; mouse drag works on desktop too
+let lookId=null,lastX=0,lastY=0;renderer.domElement.addEventListener('pointerdown',e=>{if(e.clientX>innerWidth*.38){lookId=e.pointerId;lastX=e.clientX;lastY=e.clientY;renderer.domElement.setPointerCapture(lookId)}});
+renderer.domElement.addEventListener('pointermove',e=>{if(e.pointerId===lookId&&!paused){let dx=e.clientX-lastX,dy=e.clientY-lastY;player.yaw-=dx*.004;player.pitch=THREE.MathUtils.clamp(player.pitch-dy*.003,-.48,.48);lastX=e.clientX;lastY=e.clientY}});
+renderer.domElement.addEventListener('pointerup',()=>lookId=null);renderer.domElement.addEventListener('pointercancel',()=>lookId=null);
+function bossHit(n){damagePlayer(n);camera.rotation.z=.035*(Math.random()-.5)}
+function bossAI(dt){
+ if(bstate.dead)return;let dx=player.pos.x-boss.position.x,dz=player.pos.z-boss.position.z,d=Math.hypot(dx,dz),slow=bstate.slow>0,haste=bstate.haste>0;
+ bstate.stun=Math.max(0,bstate.stun-dt);bstate.slow=Math.max(0,bstate.slow-dt);bstate.haste=Math.max(0,bstate.haste-dt);
+ if(bstate.stun>0)return;
+ if(woodMode===1){bstate.phase='slowwalk';let sp=bstate.speed*.22*dt;if(d>2.8){boss.position.x+=dx/d*sp;boss.position.z+=dz/d*sp}return}
+ if(bstate.phase==='idle'){if(d>2.4){let sp=bstate.speed*(slow?.5:1)*(haste?1.25:1)*dt;boss.position.x+=dx/d*sp;boss.position.z+=dz/d*sp;boss.rotation.y=Math.atan2(dx,dz)}else{bstate.timer-=dt;if(bstate.timer<=0){let r=Math.random();bstate.phase=r<.32?'slash':r<.58?'leap':r<.78?'blink':'charge';bstate.timer=bstate.phase==='slash'?.9:bstate.phase==='leap'?1.15:bstate.phase==='blink'?.65:1.5;}}}
+ else{bstate.timer-=dt;let speed=slow?.5:haste?1.45:1;
+ if(bstate.phase==='slash'){if(bstate.timer<.3&&d<3.4&&bstate.timer+dt>=.3)bossHit(16);if(bossModel)bossModel.rotation.z=Math.sin((.9-bstate.timer)*12)*.25;else sword.rotation.x=Math.sin((.9-bstate.timer)*12)*.7}
+ if(bstate.phase==='leap'){if(bstate.timer>.45){boss.position.y=1.55+Math.sin((1.15-bstate.timer)/.7*Math.PI)*2.2}else if(bstate.timer<=.45&&bstate.timer+dt>.45){if(d<4.5)bossHit(24);boss.position.y=1.55}}
+ if(bstate.phase==='blink'){if(bstate.timer<.35&&bstate.timer+dt>=.35){boss.position.x=player.pos.x-dx/d*1.4;boss.position.z=player.pos.z-dz/d*1.4;if(distXZ(player.pos,boss.position)<2.5)bossHit(20)}}
+ if(bstate.phase==='charge'){if(bstate.timer<.65){let nx=dx/(d||1),nz=dz/(d||1);boss.position.x+=nx*12*speed*dt;boss.position.z+=nz*12*speed*dt;if(d<2.4)bossHit(30)}}
+ if(bstate.timer<=0){boss.position.y=1.55;bstate.phase='idle';bstate.timer=haste?.25:.75;bstate.attackCd=1.5}
+ }
+ boss.position.x=THREE.MathUtils.clamp(boss.position.x,-19,19);boss.position.z=THREE.MathUtils.clamp(boss.position.z,-24,18);
+}
+function update(dt,t){
+ if(paused)return;
+ if(player.dead)return;
+ if(woodMode===0){woodTimer-=dt;if(woodTimer<=0){woodMode=1;woodRemaining=5;woodTimer=15;say('动的是gay！……五秒，别动！',4300);sound(45,.8,'sawtooth',.08)}}
+ else{woodRemaining-=dt;if(woodRemaining<=0){woodMode=0;say('时间到。继续逃。',1000)}}
+ player.inv=Math.max(0,player.inv-dt);player.hitLock=Math.max(0,player.hitLock-dt);attackCooldown=Math.max(0,attackCooldown-dt);
+ if(player.hitLock<=0&&player.hp<100)player.hp=Math.min(100,player.hp+1.15*dt);
+ if(woodMode===0){let v=new THREE.Vector3(move.x,0,-move.y);if(v.length()>1)v.normalize();v.applyAxisAngle(new THREE.Vector3(0,1,0),player.yaw);player.pos.addScaledVector(v,player.speed*dt);if(v.length()>.1){footTimer-=dt;if(footTimer<=0){sound(65+Math.random()*25,.045,'triangle',.015);footTimer=.42}}}
+ player.pos.x=THREE.MathUtils.clamp(player.pos.x,-22,22);player.pos.z=THREE.MathUtils.clamp(player.pos.z,-23,20);
+ camera.position.set(player.pos.x,1.65,player.pos.z);camera.rotation.order='YXZ';camera.rotation.y=player.yaw;camera.rotation.x=player.pitch;
+ if(player.attack>0){player.attack-=dt;let k=Math.max(0,player.attack/.35);bladeL.rotation.x=-Math.sin((1-k)*Math.PI)*1.35;bladeR.rotation.x=-Math.sin((1-k)*Math.PI)*1.35;bladeL.rotation.z=.28+Math.sin((1-k)*Math.PI)*.5;bladeR.rotation.z=-.28-Math.sin((1-k)*Math.PI)*.5}
+ if(player.inv>0)weaponRig.visible=Math.floor(t*18)%2===0;
+ else weaponRig.visible=true;
+ bossAI(dt);
+ for(let i=medkits.length-1;i>=0;i--){let p=medkits[i];p.mesh.rotation.y+=dt*1.4;p.mesh.position.y=1.9+Math.sin(t*2+i)*.18;if(distXZ(player.pos,p.mesh.position)<1.25){player.hp=Math.min(100,player.hp+28);scene.remove(p.mesh);medkits.splice(i,1);say('+28 生命',900);setTimeout(spawnPickup,9000)}}
+ for(let i=poops.length-1;i>=0;i--){let p=poops[i];p.mesh.rotation.y+=dt;if(distXZ(player.pos,p.mesh.position)<1.2){scene.remove(p.mesh);poops.splice(i,1);say('捡到一坨屎。',900);shitCount++}}
+ if(Math.random()<dt*.012&&medkits.length<4)spawnPickup();if(Math.random()<dt*.009&&poops.length<5)spawnPoop();
+ dust.rotation.y+=dt*.008;updateHud();
+ if(toastTimer>0){toastTimer-=dt;if(toastTimer<=0)toast.style.opacity=0}
+}
+function animate(now){requestAnimationFrame(animate);let dt=Math.min((now-lastFrame)/1000||0,.04);lastFrame=now;if(!paused)update(dt,now/1000);renderer.render(scene,camera)}
+requestAnimationFrame(animate);
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.6))});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&started&&!paused)document.querySelector('#pause').click()});
+</script>
+</body></html>
